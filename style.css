@@ -1,0 +1,221 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f3f3ec;
+  color: #173b32;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+header,
+main {
+  max-width: 800px;
+  margin: auto;
+  padding: 18px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #cad2c9;
+}
+header strong {
+  font-size: 24px;
+}
+button,
+input {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  background: #e4ebe2;
+  color: #183e36;
+  padding: 11px 15px;
+  font-weight: 650;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #458c68;
+}
+input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #bcc9bf;
+  border-radius: 6px;
+  background: white;
+}
+header input {
+  width: auto;
+}
+.hero {
+  background: #183e36;
+  color: #fff;
+  padding: 24px;
+  border-radius: 16px;
+}
+.hero h1 {
+  margin: 0;
+  font-size: 32px;
+}
+.hero button,
+.primary {
+  background: #d8ef82;
+  color: #173827;
+}
+.hero button {
+  margin-top: 20px;
+}
+#stats {
+  margin-top: 8px;
+}
+nav {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0;
+}
+nav button {
+  flex: 1;
+  padding: 10px 4px;
+  background: none;
+}
+nav .active {
+  background: #183e36;
+  color: white;
+}
+h2 {
+  font-size: 21px;
+}
+.row {
+  width: 100%;
+  margin: 4px 0;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid #d6ded3;
+}
+.route {
+  font-size: 22px;
+  min-width: 44px;
+}
+.row span {
+  flex: 1;
+}
+.empty {
+  padding: 32px 12px;
+  color: #53695b;
+  text-align: center;
+  border: 1px dashed #aabbaa;
+  border-radius: 10px;
+}
+dialog {
+  width: min(94vw, 530px);
+  max-height: 90dvh;
+  border: 0;
+  border-radius: 16px;
+  padding: 18px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #09191199;
+}
+#close {
+  float: right;
+}
+dialog h2 {
+  clear: both;
+}
+label {
+  display: block;
+  margin: 10px 0;
+}
+input[type="checkbox"] {
+  width: auto;
+}
+form button,
+#detail > button {
+  margin: 6px 4px 6px 0;
+}
+#msg:not(:empty) {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92vw;
+  padding: 10px 16px;
+  background: #173b32;
+  color: white;
+  border-radius: 8px;
+  z-index: 99;
+}
+video,
+canvas,
+img {
+  max-width: 100%;
+}
+#map {
+  height: 420px;
+}
+small {
+  display: block;
+  color: #51665a;
+}
+.photo {
+  width: 70px;
+  height: 60px;
+  object-fit: cover;
+}
+.brandmark {
+  display: inline-block;
+  width: 22px;
+  height: 24px;
+  vertical-align: -3px;
+  border: 5px solid #24654e;
+  border-top: 0;
+  transform: skewY(-15deg);
+  margin-right: 10px;
+  border-radius: 1px 1px 8px 3px;
+}
+.empty {
+  background: #e9eee4;
+  border: 0;
+  border-left: 4px solid #a9c6ae;
+  text-align: left;
+  padding: 26px 22px;
+}
+#pics label {
+  display: block;
+  border-bottom: 1px solid #d3dbce;
+  padding-bottom: 12px;
+}
+#pics img {
+  display: block;
+  margin-top: 8px;
+  border-radius: 6px;
+}
+#pics a {
+  font-size: 14px;
+}
+#pics input {
+  margin-top: 7px;
+}
+.hero #importBtn {
+  background: transparent;
+  color: #e9f5dd;
+  border: 1px solid #79958a;
+  margin-left: 6px;
+}
+.hero h1 {
+  line-height: 1.2;
+}
+@media (max-width: 600px) {
+  .hero h1 {
+    font-size: 24px;
+  }
+}

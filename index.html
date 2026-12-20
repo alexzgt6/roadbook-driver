@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><meta name="theme-color" content="#183e36" /><link
+    rel="manifest"
+    href="manifest.webmanifest"
+  /><link rel="stylesheet" href="style.css" /><title>路册 · 派送工作台</title>
+  <header>
+    <strong><i class="brandmark"></i>路册</strong
+    ><input type="date" id="day" aria-label="工作日期" />
+  </header>
+  <main>
+    <section class="hero">
+      <h1>派送工作台</h1>
+      <div id="stats"></div>
+      <button id="add">＋ 扫描包裹</button>
+      <button id="importBtn">路线截图补录</button>
+    </section>
+    <nav id="nav"></nav>
+    <section id="body"></section>
+  </main>
+  <dialog id="sheet">
+    <button id="close" aria-label="关闭">关闭 ×</button>
+    <div id="detail"></div>
+  </dialog>
+  <output id="msg" role="status"></output>
+  <script type="module" src="app.js"></script>
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <script type="module" src="offline.js"></script>
+</html>
