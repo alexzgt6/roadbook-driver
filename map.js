@@ -59,7 +59,7 @@ export function showMap(container, records, onSelect) {
       pin.rows.push(...g);
     }
     for(const p of pins){
-      const label=el('span',p.rows.length===1?String(p.rows[0].route||'件'):p.rows.length+' 件');
+      const label=el('span',p.rows.length===1?String(p.rows[0].route||'待补号'):p.rows.length+' 件');
       label.style.cssText='display:block;text-align:center;background:#124c42;color:white;border:2px solid white;border-radius:16px;font:700 13px/28px system-ui';
       L.marker(p.pos,{icon:L.divIcon({html:label,className:'courier-marker',iconSize:[48,32]})}).addTo(marks).on('click',()=>onSelect(p.rows));
     }

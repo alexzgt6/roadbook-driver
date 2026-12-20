@@ -160,7 +160,7 @@ img {
   max-width: 100%;
 }
 #map {
-  height: 420px;
+  height: auto;
 }
 small {
   display: block;

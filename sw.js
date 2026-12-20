@@ -1,4 +1,4 @@
-const CACHE = "roadbook-shell-caefd38bd1c2";
+const CACHE = "roadbook-shell-83b647c9bb9c";
 const ASSETS = ["index.html", "app.js", "style.css", "store.js", "map.js", "scan.js", "offline.js", "export-day.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "import-list.js", "vendor/core.LICENSE.txt", "vendor/eng.traineddata.gz", "vendor/fflate-LICENSE.txt", "vendor/jsqr.js", "vendor/jsqr.LICENSE.txt", "vendor/leaflet/leaflet.css", "vendor/leaflet/leaflet.js", "vendor/leaflet/LICENSE", "vendor/ocr.js", "vendor/reader.js", "vendor/reader.LICENSE.txt", "vendor/tesseract-core-lstm.wasm.js", "vendor/tesseract.LICENSE.txt", "vendor/worker.js", "vendor/zip.mjs"];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
