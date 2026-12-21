@@ -41,6 +41,7 @@ function reset() {
 sheet.onclose = reset;
 $("close").onclick = () => sheet.close();
 function modal(html) {
+  sheet.classList.remove("stop-sheet");
   reset();
   detail.innerHTML = html;
   if (!sheet.open) sheet.showModal();
@@ -82,9 +83,10 @@ function row(r) {
 function bind(el) {
   el.querySelectorAll("[data-key]").forEach(
     (b) =>
-      (b.onclick = () => openRecord(rows.find((r) => r.id === b.dataset.key))),
+      (b.onclick = () => {const r=rows.find(r=>r.id===b.dataset.key);if(tab===0 && r.status==="pending")selectPackage(r);else openRecord(r)}),
   );
 }
+let openToolsOnMap=false;
 async function render() {
   mapClean?.();
   mapClean = null;
@@ -106,11 +108,12 @@ async function render() {
     " 件　·　已送 " +
     done.length +
     " 件";
+  const library=rows.filter(r => r.photos?.some(Boolean));
   let tabs = [
     "派送清单",
     "地图",
     "待核对 " + review.length,
-    "凭证 " + done.length,
+    "照片库 " + library.length,
   ];
   $("nav").innerHTML = tabs
     .map(
@@ -118,7 +121,7 @@ async function render() {
         '<button class="' +
         (i === tab ? "active" : "") +
         '">' +
-        t +
+        (i===1?'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 5 6-3 8 3 6-3v17l-6 3-8-3-6 3zM8 2v17m8-14v17"/></svg> ':'')+t +
         "</button>",
     )
     .join("");
@@ -130,15 +133,23 @@ async function render() {
       }),
   );
   body.innerHTML = "<h2>" + tabs[tab] + "</h2>";
-  let list = [pending, pending, review, done][tab];
+  let list = [pending, pending, review, library][tab];
+  document.body.classList.toggle("map-mode", tab === 1);
   if (tab === 1) {
+    body.innerHTML = '<div class="map-head"><button id="backList" aria-label="按编号查看清单">☷ 编号</button><strong>派送地图</strong><button id="mapLibrary">照片库</button></div>';
+    $("backList").onclick=()=>{tab=0;render()};
     let map = document.createElement("div");
     map.id = "map";
     body.append(map);
     let clean = await showMap(map, pending, (rs) => {
-      modal("<h2>站点包裹</h2>" + rs.map(row).join(""));
-      bind(detail);
+      if(rs.length===1){selectPackage(rs[0]);return}
+      modal("<h2>选择包裹</h2>"+rs.map(row).join(""));
+      sheet.classList.add("stop-sheet");
+      detail.querySelectorAll("[data-key]").forEach(b=>b.onclick=()=>selectPackage(rs.find(r=>r.id===b.dataset.key)));
     });
+    $("mapLibrary").onclick=()=>{tab=3;render()};
+    const tools=map.querySelector("details");
+    if (openToolsOnMap){tools.open=true;openToolsOnMap=false}
     if (typeof clean === "function") {
       if (map.isConnected) mapClean = clean;
       else clean();
@@ -173,6 +184,10 @@ async function render() {
         archive.disabled = false;
       }
     };
+  }
+  if(tab===0 && pending.length){
+    const locate=document.createElement("button");locate.textContent="定位或校正门牌";
+    locate.onclick=()=>{openToolsOnMap=true;tab=1;render()};body.append(locate);
   }
   bind(body);
 }
@@ -211,12 +226,16 @@ function edit(r = {}, fresh = false) {
       '> 地址待核对</label><button class="primary">确认保存</button></form>',
   );
   let form = detail.querySelector("form");
+  const edited=new Set();
+  form.addEventListener("input",e=>edited.add(e.target.name));
+  form.elements.route.inputMode="numeric";
+  form.elements.route.placeholder="包裹上手写的数字";
   if (fresh) {
     let camera = $("camera");
     Promise.resolve(
       scan(camera, (v) => {
         if (!camera.isConnected) return;
-        for (let k in fields) if (v[k]) form.elements[k].value = v[k];
+        for (let k in fields) if (v[k] && !edited.has(k)) form.elements[k].value = v[k];
         if (v.review) form.elements.review.checked = true;
       }),
     )
@@ -299,6 +318,13 @@ function files(r) {
       ),
   );
 }
+function selectPackage(r){
+  const address=[r.street,r.city].filter(Boolean).join(", ");
+  modal('<h2>路线号 '+esc(r.route||'待补')+'</h2><p><strong>'+esc(r.street||'门牌待补')+'</strong><br>'+esc(r.unit?'单元 '+r.unit:r.review?'单元待核对':'无单元')+' · '+esc(r.city)+'</p><small>包裹号 '+esc(r.id)+'</small><div class="stop-actions"><button id="fixRoute">编辑编号和地址</button><a rel="noopener" target="_blank" href="https://maps.apple.com/?daddr='+encodeURIComponent(address)+'">导航</a></div><button class="deliver-action" id="beginProof">已配送</button>');
+  sheet.classList.add("stop-sheet");
+  $("fixRoute").onclick=()=>edit(r);
+  $("beginProof").onclick=()=>openRecord(r);
+}
 function openRecord(r) {
   if (tab === 2) {
     edit(r);
@@ -366,8 +392,10 @@ function openRecord(r) {
       a.textContent = "　保存照片";
       box.append(a);
     }
-    if (pending) {
+    {
       let input = document.createElement("input");
+      input.setAttribute("aria-label",ps[i]?"替换"+label:"拍摄"+label);
+      if(pending && !ps[i])input.setAttribute("capture","environment");
       input.type = "file";
       input.accept = "image/*";
       input.onchange = async () => {
@@ -375,14 +403,15 @@ function openRecord(r) {
         let next = ps.slice();
         next[i] = input.files[0];
         try {
-          let updated = { ...r, photos: next };
-          await update(r.id, { photos: next });
+          let updated = await update(r.id, { photos: next, status:r.status==="submitted"?"delivered":r.status });
           openRecord(updated);
         } catch (err) {
           alert("照片保存失败：" + err.message);
         }
       };
-      box.append(input);
+      const action=document.createElement("span");
+      action.className="proof-action";action.textContent=ps[i]?"替换照片":"拍第 "+(i+1)+" 张";
+      box.append(action,input);
     }
     $("pics").append(box);
   });

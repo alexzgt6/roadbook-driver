@@ -27,8 +27,8 @@ export function showMap(container, records, onSelect) {
   canvas.style.cssText='height:clamp(270px,44vh,490px);width:100%;z-index:0;border-radius:14px;background:#dce7df';
   panel.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0';
   select.style.maxWidth='100%';
-  container.replaceChildren(canvas,panel,msg);
-  const map=L.map(canvas).setView([49.17,-122.84],12);
+  const tools=el("details"); tools.className="map-tools"; tools.append(el("summary","门牌定位"),panel,msg); container.replaceChildren(canvas,tools);
+  const map=L.map(canvas,{zoomControl:false}).setView([49.17,-122.84],12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   const marks=L.layerGroup().addTo(map);
   const groups=new Map();
@@ -59,16 +59,18 @@ export function showMap(container, records, onSelect) {
       pin.rows.push(...g);
     }
     for(const p of pins){
-      const label=el('span',p.rows.length===1?String(p.rows[0].route||'待补号'):p.rows.length+' 件');
+      const numbers=p.rows.map(r=>String(r.route||'待补号')).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+      const caption=numbers.slice(0,3).join(' · ')+(numbers.length>3?' +'+(numbers.length-3):'');
+      const label=el('span',caption);
       label.style.cssText='display:block;text-align:center;background:#124c42;color:white;border:2px solid white;border-radius:16px;font:700 13px/28px system-ui';
-      L.marker(p.pos,{icon:L.divIcon({html:label,className:'courier-marker',iconSize:[48,32]})}).addTo(marks).on('click',()=>onSelect(p.rows));
+      L.marker(p.pos,{icon:L.divIcon({html:label,className:'courier-marker',iconSize:[Math.max(48,caption.length*11+16),32]})}).addTo(marks).on('click',e=>{canvas.querySelectorAll('.selected-pin').forEach(n=>n.classList.remove('selected-pin'));e.target.getElement()?.classList.add('selected-pin');onSelect(p.rows)});
     }
   }
   function setPin(k,p){
     localStorage.setItem('courier.pin.'+k,JSON.stringify(p));
     map.setView(p,16);draw();
   }
-  manual.onclick=()=>{moving=select.value;msg.textContent='请点选地图上这个门牌的正确位置。';};
+  manual.onclick=()=>{moving=select.value;tools.open=false;msg.textContent='请点选地图上这个门牌的正确位置。';};
   map.on('click',e=>{if(moving){setPin(moving,[e.latlng.lat,e.latlng.lng]);moving='';msg.textContent='位置已保存。';}});
   async function query(g) {
     const url=new URL('https://geocoder.api.gov.bc.ca/addresses.geojson');
