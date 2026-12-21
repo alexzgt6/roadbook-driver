@@ -335,6 +335,20 @@ function selectPackage(r){
   $("fixRoute").onclick=()=>edit(r);
   $("beginProof").onclick=()=>openRecord(r);
 }
+async function saveToAlbum(r, images) {
+  const data={files:images};
+  try {
+    if(navigator.canShare?.(data)){await navigator.share(data);return}
+  } catch(err){if(err.name==="AbortError")return}
+  modal("<h2>存到系统相册</h2><p>长按每张原图，选择“存储到照片”。</p>");
+  for(const file of images){
+    const img=document.createElement("img");
+    const url=URL.createObjectURL(file);urls.push(url);
+    img.src=url;img.alt=file.name;img.style.cssText="display:block;width:100%;height:auto;margin:12px 0";
+    detail.append(img);
+  }
+  const back=document.createElement("button");back.textContent="返回包裹";back.onclick=()=>openRecord(r);detail.append(back);
+}
 function openRecord(r) {
   if (tab === 2) {
     edit(r);
@@ -354,10 +368,10 @@ function openRecord(r) {
       esc(r.id) +
       '</small></p><button id="edit">核对资料</button> <a target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=' +
       encodeURIComponent((r.street || "") + ", " + (r.city || "")) +
-      '">导航到站</a><h3>送达凭证</h3><div id="pics"></div>' +
+      '">导航到站</a><h3>送达凭证</h3><div id="pics"></div><button id="albumAll">三张一起存到相册</button><small>在 iPhone 系统菜单里选择“存储图像”。</small>' +
       (pending
         ? '<button class="primary" id="finish">确认已送达</button>'
-        : '<button id="share">分享三张照片</button><button id="submit">' +
+        : '<button id="submit">' +
           (r.status === "submitted" ? "已确认提交" : "手动确认已提交 UniUni") +
           "</button>"),
   );
@@ -385,21 +399,22 @@ function openRecord(r) {
     };
   }
   let ps = r.photos || [];
+  $("albumAll").disabled=![0,1,2].every(i=>ps[i] instanceof Blob);
+  $("albumAll").onclick=()=>saveToAlbum(r,files(r));
   ["包裹面单", "投递位置", "补充凭证"].forEach((label, i) => {
-    let box = document.createElement("label");
+    let box = document.createElement("div");
     box.textContent = i + 1 + " · " + label;
     if (ps[i]) {
       let url = URL.createObjectURL(ps[i]);
       urls.push(url);
-      let a = document.createElement("a");
-      a.href = url;
-      a.download = files(r)[i].name;
+      let a = document.createElement("button");
+      a.onclick=()=>saveToAlbum(r,[files(r)[i]]);
       const preview = document.createElement("img");
       preview.className = "photo";
       preview.alt = label;
       preview.src = url;
       box.append(preview);
-      a.textContent = "　保存照片";
+      a.textContent = "存到相册";
       box.append(a);
     }
     {
@@ -434,15 +449,7 @@ function openRecord(r) {
       if (confirm("已在 UniUni 完成这件包裹的提交？"))
         transition(r, "submitted");
     };
-    $("share").onclick = async () => {
-      let data = { files: files(r) };
-      try {
-        if (navigator.canShare?.(data)) await navigator.share(data);
-        else alert("请点每张照片旁的“保存照片”。");
-      } catch (err) {
-        if (err.name !== "AbortError") alert(err.message);
-      }
-    };
+
   }
 }
 async function transition(r, status) {
