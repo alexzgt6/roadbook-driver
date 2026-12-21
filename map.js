@@ -59,11 +59,12 @@ export function showMap(container, records, onSelect) {
       pin.rows.push(...g);
     }
     for(const p of pins){
-      const numbers=p.rows.map(r=>String(r.route||'待补号')).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
-      const caption=numbers.slice(0,3).join(' · ')+(numbers.length>3?' +'+(numbers.length-3):'');
+      const many=p.rows.length>1;
+      const caption=many?String(p.rows.length):String(p.rows[0].route||'待补');
       const label=el('span',caption);
-      label.style.cssText='display:block;text-align:center;background:#124c42;color:white;border:2px solid white;border-radius:16px;font:700 13px/28px system-ui';
-      L.marker(p.pos,{icon:L.divIcon({html:label,className:'courier-marker',iconSize:[Math.max(48,caption.length*11+16),32]})}).addTo(marks).on('click',e=>{canvas.querySelectorAll('.selected-pin').forEach(n=>n.classList.remove('selected-pin'));e.target.getElement()?.classList.add('selected-pin');onSelect(p.rows)});
+      const size=many?[44,44]:[44,54];
+      const icon=L.divIcon({html:label,className:'courier-marker '+(many?'pin-cluster':'pin-drop'),iconSize:size,iconAnchor:many?[22,22]:[22,54]});
+      L.marker(p.pos,{icon,title:many?caption+' 件包裹':'包裹编号 '+caption}).addTo(marks).on('click',e=>{canvas.querySelectorAll('.selected-pin').forEach(n=>n.classList.remove('selected-pin'));e.target.getElement()?.classList.add('selected-pin');onSelect(p.rows)});
     }
   }
   function setPin(k,p){

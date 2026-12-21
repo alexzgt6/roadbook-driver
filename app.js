@@ -302,7 +302,7 @@ function edit(r = {}, fresh = false) {
 $("add").onclick = () => edit({}, true);
 $("importBtn").onclick = async () => {
   const { mountImport } = await import("./import-list.js");
-  modal('<h2>路线截图补录</h2><div id="importZone"></div>');
+  modal('<h2>订单截图补录</h2><div id="importZone"></div>');
   mountImport(
     $("importZone"),
     async () => {

@@ -28,9 +28,9 @@ async function getWorker() {
 }
 function el(tag,text){const n=document.createElement(tag);if(text)n.textContent=text;return n;}
 export function mountImport(container,onSaved,day) {
-  const file=el('input'),info=el('p','选择路线列表截图，在手机上识别。请核对包裹号，勾选要写入的字段。'),list=el('div');
+  const file=el('input'),info=el('p','选择订单列表截图，在手机上识别。请核对包裹号，勾选要写入的字段。'),list=el('div');
   file.type='file';file.accept='image/*';file.multiple=true;
-  container.replaceChildren(el('h2','路线截图补录'),info,file,list);
+  container.replaceChildren(el('h2','订单截图补录'),info,file,list);
   function card(data) {
     const form=el('form'),id=el('input'),idLabel=el('label','完整运单号');
     id.value=data.id;id.required=true;idLabel.append(id);form.append(idLabel);

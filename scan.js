@@ -122,7 +122,31 @@ export function scan(container,onResult) {
   video.muted=true;video.playsInline=true;video.autoplay=true
   video.style.cssText='width:100%;max-height:32vh;object-fit:contain;background:#122523'
   button.type='button';button.textContent='读取当前面单';button.disabled=true
-  container.replaceChildren(video,status,button)
+  const view=document.createElement('div'),guide=document.createElement('div'),digits=document.createElement('button');
+  view.className='scan-view';guide.className='digit-guide';guide.hidden=true;
+  digits.type='button';digits.textContent='单扫手写编号';
+  view.append(video,guide);container.replaceChildren(view,status,button,digits);
+  digits.onclick=async()=>{
+    if(closed||busy||!video.videoWidth)return;
+    clearTimeout(timer);
+    if(guide.hidden){guide.hidden=false;digits.textContent='读取框内数字';status.textContent='把手写数字放进框内，留一点白边';return}
+    busy=true;digits.disabled=button.disabled=true;
+    try{
+      const v=video.getBoundingClientRect(),r=guide.getBoundingClientRect();
+      const scale=Math.min(v.width/video.videoWidth,v.height/video.videoHeight);
+      const left=v.left+(v.width-scale*video.videoWidth)/2,top=v.top+(v.height-scale*video.videoHeight)/2;
+      const crop=document.createElement('canvas');crop.width=560;crop.height=480;
+      const ctx=crop.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,560,480);
+      const ratio=r.width/r.height;
+      ctx.drawImage(video,(r.left-left)/scale,(r.top-top)/scale,r.width/scale,r.height/scale,50,160,460,460/ratio);
+      const candidate=handwritingCrops(crop)[0];
+      if(!candidate){status.textContent='未分清数字，请调整距离再读一次';return}
+      const guess=(await Promise.all(candidate.boxes.map(b=>readDigit(candidate.source,b)))).join('');
+      if(closed)return;
+      onResult({route:guess});status.textContent='读到 '+guess+'，请核对后保存';guide.hidden=true;digits.textContent='单扫手写编号';
+    }catch{if(!closed)status.textContent='数字读取失败，请重试或手动填写'}
+    finally{busy=false;digits.disabled=button.disabled=false}
+  }
   status.textContent='正在打开后置摄像头…'
   const read=async()=>{
     if(closed||busy||!video.videoWidth)return
@@ -171,7 +195,7 @@ export function scan(container,onResult) {
           }
         }
       }finally{
-        if(!closed&&(id||qr||result.id||result.street)){
+        if(!closed&&(id||qr||result.id||result.street||result.route)){
           result.id=id||result.id;result.qr=qr
           status.textContent='已读取，请核对包裹编号和地址'
           onResult(result)
@@ -181,7 +205,7 @@ export function scan(container,onResult) {
     }catch{if(!closed)status.textContent='识别未完成，可重试或手动录入'}
     finally{busy=false;button.disabled=false}
   }
-  button.onclick=read
+  button.onclick=()=>{guide.hidden=true;digits.textContent='单扫手写编号';read()}
   ;(async()=>{
     try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false})
       if(closed){stream.getTracks().forEach(t=>t.stop());return}
