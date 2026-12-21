@@ -30,6 +30,35 @@ export function showMap(container, records, onSelect) {
   const tools=el("details"); tools.className="map-tools"; tools.append(el("summary","门牌定位"),panel,msg); container.replaceChildren(canvas,tools);
   const map=L.map(canvas,{zoomControl:false}).setView([49.17,-122.84],12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  const locate=el('button','◎');
+  locate.type='button';locate.className='my-location-control';
+  locate.setAttribute('aria-label','回到我的位置');
+  container.append(locate);
+  let watch=null,ownPin=null,centerNext=false;
+  function startLocation(){
+    if(watch!==null || !navigator.geolocation)return;
+    watch=navigator.geolocation.watchPosition(position=>{
+      if(dead)return;
+      const {latitude,longitude,heading}=position.coords;
+      const point=[latitude,longitude];
+      if(!ownPin)ownPin=L.marker(point,{interactive:false,keyboard:false,zIndexOffset:500,
+        icon:L.divIcon({className:'my-position',html:'<span></span>',iconSize:[28,28],iconAnchor:[14,14]})
+      }).addTo(map);
+      ownPin.setLatLng(point);
+      const glyph=ownPin.getElement().firstElementChild;
+      glyph.classList.toggle('moving',Number.isFinite(heading));
+      glyph.style.transform='rotate('+(Number.isFinite(heading)?heading:0)+'deg)';
+      if(centerNext || (!groups.size && !locate.dataset.fixed)){map.panTo(point);centerNext=false}
+      locate.dataset.fixed='yes';
+    },error=>{
+      if(dead)return;
+      if(watch!==null)navigator.geolocation.clearWatch(watch);
+      watch=null;
+      if(ownPin){ownPin.remove();ownPin=null}
+      if(centerNext){alert(error.code===1?'请在浏览器设置中允许位置访问，再点一次定位。':'暂时无法取得位置，请再试一次。');centerNext=false}
+    },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  }
+  locate.onclick=()=>{if(ownPin)map.panTo(ownPin.getLatLng());else{centerNext=true;startLocation()}};
   const marks=L.layerGroup().addTo(map);
   const groups=new Map();
   for(const r of rows) {
@@ -126,7 +155,7 @@ export function showMap(container, records, onSelect) {
   select.onchange=update;update();
   const bounds=[...groups.values()].map(g=>coordinates(g[0])).filter(Boolean);
   if(bounds.length)map.fitBounds(bounds,{maxZoom:16,padding:[24,24]});
-  draw();map.on('zoomend',draw);
+  draw();map.on('zoomend',draw);startLocation();
   const observer=new ResizeObserver(()=>map.invalidateSize());observer.observe(canvas);
-  return ()=>{dead=true;abort.abort();observer.disconnect();map.remove();};
+  return ()=>{dead=true;if(watch!==null)navigator.geolocation.clearWatch(watch);abort.abort();observer.disconnect();map.remove();};
 }
