@@ -66,7 +66,7 @@ function row(r) {
               ? !r.street
                 ? "缺街道地址"
                 : !r.route
-                  ? "缺路线号"
+                  ? "缺包裹编号"
                   : !r.unit
                     ? "单元号待核对"
                     : "地址待核对"
@@ -194,13 +194,14 @@ async function render() {
 }
 day.onchange = render;
 const fields = {
-  route: "手写编号（地图显示）",
+  route: "包裹编号（手写数字）",
   id: "面单运单号（条形码下方）",
   qr: "二维码内容",
   street: "主门牌和街道",
   city: "城市及省份",
   unit: "楼栋及单元号",
 };
+function tracking(r){return !r.id || /^\d{1,4}$|^local:/.test(r.id) ? "" : r.id}
 function edit(r = {}, fresh = false) {
   modal(
     "<h2>" +
@@ -216,9 +217,9 @@ function edit(r = {}, fresh = false) {
             '<input name="' +
             k +
             '" value="' +
-            esc(r[k]) +
+            esc(k==="id"?tracking(r):r[k]) +
             '" ' +
-            (k === "id" ? "required " + (fresh || /^\d{1,4}$/.test(r.id) ? "" : "readonly") : "") +
+            (k === "id" && !fresh && tracking(r) ? "readonly" : "") +
             "></label>",
         )
         .join("") +
@@ -227,6 +228,11 @@ function edit(r = {}, fresh = false) {
       '> 地址待核对</label><button class="primary">确认保存</button></form>',
   );
   let form = detail.querySelector("form");
+  const scanDetails=document.createElement("details");
+  const summary=document.createElement("summary");summary.textContent="面单扫码信息";
+  scanDetails.append(summary);
+  form.querySelector("button").before(scanDetails);
+  for(const key of ["id","qr"])scanDetails.append(form.elements[key].closest("label"));
   const edited=new Set();
   form.addEventListener("input",e=>edited.add(e.target.name));
   form.elements.id.placeholder="扫描或填写面单上的完整运单号";
@@ -257,7 +263,8 @@ function edit(r = {}, fresh = false) {
       let data = Object.fromEntries(
         Object.keys(fields).map((k) => [k, form.elements[k].value.trim()]),
       );
-      if (!data.id) throw Error("请填写包裹号");
+      if(!data.route && !data.id && !r.id)throw Error("请填写包裹编号，或先扫描面单");
+      if(!data.id)data.id=r.id || "local:"+crypto.randomUUID();
       if (fresh && (await all()).some((x) => x.id === data.id))
         throw Error("这个包裹已录入");
       const patch = {
@@ -323,7 +330,7 @@ function files(r) {
 }
 function selectPackage(r){
   const address=[r.street,r.city].filter(Boolean).join(", ");
-  modal('<h2>路线号 '+esc(r.route||'待补')+'</h2><p><strong>'+esc(r.street||'门牌待补')+'</strong><br>'+esc(r.unit?'单元 '+r.unit:r.review?'单元待核对':'无单元')+' · '+esc(r.city)+'</p><small>包裹号 '+esc(r.id)+'</small><div class="stop-actions"><button id="fixRoute">编辑编号和地址</button><a rel="noopener" target="_blank" href="https://maps.apple.com/?daddr='+encodeURIComponent(address)+'">导航</a></div><button class="deliver-action" id="beginProof">已配送</button>');
+  modal('<h2>包裹编号 '+esc(r.route||'待补')+'</h2><p><strong>'+esc(r.street||'门牌待补')+'</strong><br>'+esc(r.unit?'单元 '+r.unit:r.review?'单元待核对':'无单元')+' · '+esc(r.city)+'</p><small>面单运单号 '+esc(tracking(r)||'待扫描')+'</small><div class="stop-actions"><button id="fixRoute">编辑编号和地址</button><a rel="noopener" target="_blank" href="https://maps.apple.com/?daddr='+encodeURIComponent(address)+'">导航</a></div><button class="deliver-action" id="beginProof">已配送</button>');
   sheet.classList.add("stop-sheet");
   $("fixRoute").onclick=()=>edit(r);
   $("beginProof").onclick=()=>openRecord(r);

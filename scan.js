@@ -173,7 +173,7 @@ export function scan(container,onResult) {
       }finally{
         if(!closed&&(id||qr||result.id||result.street)){
           result.id=id||result.id;result.qr=qr
-          status.textContent='已读取，请核对路线号和地址'
+          status.textContent='已读取，请核对包裹编号和地址'
           onResult(result)
         }else if(!closed)status.textContent='未读清，请对准整张面单重试，或手动录入'
         if(worker){await worker.terminate();worker=null}

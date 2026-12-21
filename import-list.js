@@ -2,7 +2,7 @@ import {all,save,update} from './store.js';
 import {parseLabel} from './scan.js';
 
 const vendor=new URL('./vendor/',import.meta.url);
-const fieldNames={route:'路线号',street:'街道门牌',city:'城市',unit:'单元号'};
+const fieldNames={route:'包裹编号',street:'街道门牌',city:'城市',unit:'单元号'};
 
 export function parseRouteList(text) {
   const ids=[...text.matchAll(/\b(?:JY|N2)[A-Z0-9]{9,28}\b/gi)];
@@ -32,7 +32,7 @@ export function mountImport(container,onSaved,day) {
   file.type='file';file.accept='image/*';file.multiple=true;
   container.replaceChildren(el('h2','路线截图补录'),info,file,list);
   function card(data) {
-    const form=el('form'),id=el('input'),idLabel=el('label','完整包裹号');
+    const form=el('form'),id=el('input'),idLabel=el('label','完整运单号');
     id.value=data.id;id.required=true;idLabel.append(id);form.append(idLabel);
     const fields=[];
     for(const [key,name] of Object.entries(fieldNames)){
@@ -71,7 +71,7 @@ export function mountImport(container,onSaved,day) {
         const result=await worker.recognize(image);
         for(const row of parseRouteList(result.data.text)){card(row);count++;}
       }
-      info.textContent=count?'已读到 '+count+' 条。只保存你勾选的字段。':'没有读到完整包裹号，请换清晰截图或手动录入。';
+      info.textContent=count?'已读到 '+count+' 条。只保存你勾选的字段。':'没有读到完整运单号，请换清晰截图或手动录入。';
     }catch{info.textContent='截图读取失败，请改用清晰的 JPG 或 PNG。';}
     finally{if(worker)await worker.terminate();file.disabled=false;file.value='';}
   };
