@@ -105,3 +105,18 @@ export async function update(id, patch) {
   if (missing) { const e = new Error('record not found: ' + key); e.name = 'NotFoundError'; throw e }
   return updated
 }
+
+// Move a legacy short key and its proofs together. A duplicate aborts the transaction.
+export async function correctTracking(oldId, patch) {
+  const db = await openDB();
+  const tx = db.transaction(STORE, 'readwrite');
+  const store = tx.objectStore(STORE);
+  const read = store.get(checkId(oldId));
+  const id = checkId(patch.id);
+  read.onsuccess = () => {
+    if (!read.result) { tx.abort(); return; }
+    store.add({...read.result, ...patch, id});
+    store.delete(oldId);
+  };
+  await committed(tx);
+}

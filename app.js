@@ -1,4 +1,4 @@
-import { all, save, update } from "./store.js";
+import { all, save, update, correctTracking } from "./store.js";
 import { scan } from "./scan.js";
 import { showMap } from "./map.js";
 const $ = (id) => document.getElementById(id),
@@ -92,6 +92,7 @@ async function render() {
   mapClean = null;
   rows = (await all())
     .filter((r) => r.day === day.value)
+    .map(r => !r.route && /^\d{1,4}$/.test(r.id) ? {...r,route:r.id} : r)
     .sort((a, b) =>
       String(a.route).localeCompare(String(b.route), undefined, {
         numeric: true,
@@ -193,8 +194,8 @@ async function render() {
 }
 day.onchange = render;
 const fields = {
-  id: "包裹号",
-  route: "路线号",
+  route: "手写编号（地图显示）",
+  id: "面单运单号（条形码下方）",
   qr: "二维码内容",
   street: "主门牌和街道",
   city: "城市及省份",
@@ -217,7 +218,7 @@ function edit(r = {}, fresh = false) {
             '" value="' +
             esc(r[k]) +
             '" ' +
-            (k === "id" ? "required " + (fresh ? "" : "readonly") : "") +
+            (k === "id" ? "required " + (fresh || /^\d{1,4}$/.test(r.id) ? "" : "readonly") : "") +
             "></label>",
         )
         .join("") +
@@ -228,6 +229,7 @@ function edit(r = {}, fresh = false) {
   let form = detail.querySelector("form");
   const edited=new Set();
   form.addEventListener("input",e=>edited.add(e.target.name));
+  form.elements.id.placeholder="扫描或填写面单上的完整运单号";
   form.elements.route.inputMode="numeric";
   form.elements.route.placeholder="包裹上手写的数字";
   if (fresh) {
@@ -272,6 +274,7 @@ function edit(r = {}, fresh = false) {
           { ...patch, day: day.value, status: "pending", photos: [] },
           { createOnly: true },
         );
+      else if(data.id!==r.id) await correctTracking(r.id,patch);
       else await update(r.id, patch);
       await render();
       if (fresh) {
