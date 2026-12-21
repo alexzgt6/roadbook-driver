@@ -254,3 +254,19 @@ dialog.stop-sheet h2{clear:none;margin:8px 0 12px}
 .scan-view{position:relative;display:grid;place-items:center;background:#122523}
 .scan-view video{display:block}
 .digit-guide{position:absolute;left:25%;width:50%;height:16%;top:42%;border:2px solid #d8ef82;box-shadow:0 0 0 2px #173b32;pointer-events:none}
+/* Position the number inside the artwork independently of Leaflet's marker layout. */
+.leaflet-container .courier-marker > span {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.leaflet-container .pin-cluster > span { height: 100%; }
