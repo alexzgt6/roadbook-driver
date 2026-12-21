@@ -19,6 +19,31 @@ function coordinates(r) {
   } catch {}
   return [r.lat,r.lng].every(Number.isFinite) ? [r.lat,r.lng] : null;
 }
+function deliveryBadge(caption, many) {
+  const canvas=document.createElement('canvas');
+  const height=many?44:54, scale=Math.max(2,Math.min(4,window.devicePixelRatio||1));
+  canvas.width=Math.round(44*scale);canvas.height=Math.round(height*scale);
+  canvas.style.cssText='display:block;width:44px;height:'+height+'px;max-width:none';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(canvas.width/44,canvas.height/height);
+  ctx.fillStyle=many?'#234b40':'#153f35';
+  ctx.strokeStyle=many?'#a2b8ac':'#fff';
+  ctx.lineWidth=many?4:2;
+  ctx.beginPath();
+  if(many){ctx.arc(22,22,20,0,Math.PI*2)}
+  else{ctx.moveTo(22,53);ctx.bezierCurveTo(19,43,2,35,2,22);ctx.arc(22,22,20,Math.PI,2*Math.PI);ctx.bezierCurveTo(42,35,25,43,22,53);ctx.closePath()}
+  ctx.fill();ctx.stroke();
+  let fontSize=16,metrics;
+  do {
+    ctx.font='bold '+fontSize+'px system-ui, sans-serif';
+    metrics=ctx.measureText(caption);fontSize--;
+  } while(metrics.width>35 && fontSize>=9);
+  ctx.fillStyle='white';
+  const x=22+(metrics.actualBoundingBoxLeft-metrics.actualBoundingBoxRight)/2;
+  const y=22+(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2;
+  ctx.fillText(caption,x,y);
+  return canvas;
+}
 export function showMap(container, records, onSelect) {
   const rows = records.filter(r => !r.status || r.status==='pending');
   const panel = el('div'), canvas = el('div'), msg = el('p'), select = el('select');
@@ -90,7 +115,7 @@ export function showMap(container, records, onSelect) {
     for(const p of pins){
       const many=p.rows.length>1;
       const caption=many?String(p.rows.length):String(p.rows[0].route||'待补');
-      const label=el('span',caption);
+      const label=deliveryBadge(caption,many);
       const size=many?[44,44]:[44,54];
       const icon=L.divIcon({html:label,className:'courier-marker '+(many?'pin-cluster':'pin-drop'),iconSize:size,iconAnchor:many?[22,22]:[22,54]});
       L.marker(p.pos,{icon,title:many?caption+' 件包裹':'包裹编号 '+caption}).addTo(marks).on('click',e=>{canvas.querySelectorAll('.selected-pin').forEach(n=>n.classList.remove('selected-pin'));e.target.getElement()?.classList.add('selected-pin');onSelect(p.rows)});
