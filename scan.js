@@ -129,7 +129,11 @@ export function scan(container,onResult) {
   digits.onclick=async()=>{
     if(closed||busy||!video.videoWidth)return;
     clearTimeout(timer);
-    if(guide.hidden){guide.hidden=false;digits.textContent='读取框内数字';status.textContent='把手写数字放进框内，留一点白边';return}
+    if(guide.hidden){
+      const scale=Math.min(video.clientWidth/video.videoWidth,video.clientHeight/video.videoHeight);
+      const width=Math.min(scale*video.videoWidth*.75,scale*video.videoHeight*1.6);
+      Object.assign(guide.style,{width:width+'px',height:width/3+'px',left:'50%',top:'50%',transform:'translate(-50%,-50%)'});
+      guide.hidden=false;digits.textContent='读取框内数字';status.textContent='把手写数字放进框内，留一点白边';return}
     busy=true;digits.disabled=button.disabled=true;
     try{
       const v=video.getBoundingClientRect(),r=guide.getBoundingClientRect();

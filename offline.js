@@ -13,3 +13,12 @@ if ('serviceWorker' in navigator) {
     status.textContent = '离线工作台已就绪 · 地图底图与地址查询需要联网';
   }).catch(() => {status.textContent = '离线资源未准备好，请保持联网。';});
 }
+if (navigator.serviceWorker?.controller) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const refresh = document.createElement('button');
+    refresh.textContent = '新版已就绪 · 点此刷新';
+    refresh.style.cssText='position:fixed;bottom:12px;right:12px;z-index:1000';
+    refresh.onclick = () => location.reload();
+    document.body.append(refresh);
+  }, {once:true});
+}
